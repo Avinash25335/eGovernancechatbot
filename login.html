@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - GovBot Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Outfit', sans-serif; }
+        .gov-gradient { background: linear-gradient(135deg, #1e3a8a 0%, #10b981 100%); }
+        body > .skiptranslate { display:none!important; }
+        .goog-te-banner-frame { display:none!important; }
+        body { top:0!important; }
+    </style>
+</head>
+<body class="bg-gray-50 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- Language Bar -->
+    <div class="fixed top-3 right-3 z-50">
+        <div id="langPickerAuth" class="relative">
+            <button onclick="document.getElementById('langMenuAuth').classList.toggle('hidden')"
+                class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white shadow-md border border-gray-200 text-gray-700 hover:border-blue-400 transition text-sm font-semibold">
+                <i class="fas fa-globe text-blue-600"></i>
+                <span id="authLangLabel">🇬🇧 EN</span>
+                <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+            </button>
+            <div id="langMenuAuth" class="hidden absolute right-0 top-11 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 w-52">
+                <div class="px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-gray-50 border-b">Select Language</div>
+                <div class="py-1" id="authLangList"></div>
+            </div>
+        </div>
+    </div>
+    <!-- Hidden Google Translate element -->
+    <div id="google_translate_element" style="display:none"></div>
+
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl overflow-hidden">
+
+        <!-- Header -->
+        <div class="gov-gradient p-8 text-center text-white">
+            <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-landmark text-3xl"></i>
+            </div>
+            <h1 class="text-3xl font-bold">GovBot</h1>
+            <p class="mt-1 text-blue-100 italic text-sm">E-Governance Simplified</p>
+        </div>
+
+        <div class="p-8">
+            <h2 class="text-2xl font-bold text-gray-800 text-center mb-6">Login to Dashboard</h2>
+
+            <form id="loginForm" class="space-y-5">
+                <!-- Email -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Email Address</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"><i class="fas fa-envelope"></i></span>
+                        <input type="email" name="email" required
+                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            placeholder="name@gmail.com">
+                    </div>
+                </div>
+
+                <!-- Password with Eye Toggle -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"><i class="fas fa-lock"></i></span>
+                        <input type="password" name="password" id="loginPwd" required
+                            class="w-full pl-10 pr-12 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            placeholder="••••••••">
+                        <button type="button" onclick="togglePwd('loginPwd','eyeLogin')"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition">
+                            <i id="eyeLogin" class="fas fa-eye text-lg"></i>
+                        </button>
+                    </div>
+                    <div class="flex justify-end mt-1">
+                        <a href="forgot-password.html" class="text-sm text-blue-600 font-medium hover:underline">🔑 Forgot Password?</a>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full gov-gradient text-white font-bold py-3 rounded-xl hover:opacity-90 transition shadow-md">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Sign In
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <p class="text-gray-500 text-sm">Don't have an account? <a href="register.html" class="text-blue-600 font-semibold hover:underline">Register Now</a></p>
+            </div>
+            <div id="message" class="mt-4 text-center hidden p-3 rounded-xl text-sm font-semibold"></div>
+        </div>
+    </div>
+
+    <script>
+        function togglePwd(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            icon.className = isHidden ? 'fas fa-eye-slash text-lg' : 'fas fa-eye text-lg';
+        }
+
+        // Handle URL messages
+        const params = new URLSearchParams(window.location.search);
+        const msgDiv = document.getElementById('message');
+        if (params.get('verified') === '1') {
+            msgDiv.textContent = '✅ Email verified! You can now login.';
+            msgDiv.className = 'mt-4 p-3 rounded-xl text-sm font-semibold text-center bg-green-100 text-green-700';
+            window.history.replaceState({}, '', window.location.pathname);
+        }
+        if (params.get('reset') === '1') {
+            msgDiv.textContent = '🔐 Password reset successfully! Login with your new password.';
+            msgDiv.className = 'mt-4 p-3 rounded-xl text-sm font-semibold text-center bg-green-100 text-green-700';
+            window.history.replaceState({}, '', window.location.pathname);
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            formData.append('action', 'login');
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            msgDiv.className = 'hidden';
+            btn.innerHTML = '⏳ Signing in...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('php/auth.php', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    msgDiv.textContent = '✅ Login successful! Redirecting...';
+                    msgDiv.className = 'mt-4 p-3 rounded-xl text-sm font-semibold text-center bg-green-100 text-green-700';
+                    setTimeout(() => window.location.href = 'dashboard.php', 1000);
+                } else if (data.status === 'not_verified') {
+                    sessionStorage.setItem('otp_email', data.email);
+                    msgDiv.textContent = '⚠️ ' + data.message;
+                    msgDiv.className = 'mt-4 p-3 rounded-xl text-sm font-semibold text-center bg-yellow-50 text-yellow-700';
+                    setTimeout(() => window.location.href = `verify-otp.html?email=${encodeURIComponent(data.email)}`, 1500);
+                } else {
+                    msgDiv.textContent = '❌ ' + data.message;
+                    msgDiv.className = 'mt-4 p-3 rounded-xl text-sm font-semibold text-center bg-red-100 text-red-700';
+                    btn.innerHTML = '<i class="fas fa-sign-in-alt mr-2"></i> Sign In';
+                    btn.disabled = false;
+                }
+            } catch {
+                msgDiv.textContent = '⚠️ Connection error. Please try again.';
+                msgDiv.className = 'mt-4 p-3 rounded-xl text-sm font-semibold text-center bg-red-100 text-red-700';
+                btn.innerHTML = '<i class="fas fa-sign-in-alt mr-2"></i> Sign In';
+                btn.disabled = false;
+            }
+        });
+    </script>
+    
+    <!-- Admin Portal Link -->
+    <div class="mt-4 text-center pb-2">
+        <a href="admin/login.php" class="text-xs text-gray-400 hover:text-blue-600 font-medium transition flex items-center justify-center gap-1">
+            <i class="fas fa-user-shield"></i> Gov Staff Login
+        </a>
+    </div>
+
+    <!-- Google Translate -->
+    <script>function googleTranslateElementInit(){new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'google_translate_element');}</script>
+    <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+    <script>
+    const _LANGS=[{code:'en',native:'English',flag:'🇬🇧'},{code:'hi',native:'हिंदी',flag:'🇮🇳'},{code:'te',native:'తెలుగు',flag:'🇮🇳'},{code:'ta',native:'தமிழ்',flag:'🇮🇳'},{code:'kn',native:'ಕನ್ನಡ',flag:'🇮🇳'},{code:'bn',native:'বাংলা',flag:'🇮🇳'},{code:'mr',native:'मराठी',flag:'🇮🇳'},{code:'gu',native:'ગુજરાતી',flag:'🇮🇳'},{code:'ml',native:'മലയാളം',flag:'🇮🇳'},{code:'pa',native:'ਪੰਜਾਬੀ',flag:'🇮🇳'},{code:'ur',native:'اردو',flag:'🇵🇰'}];
+    const _saved=localStorage.getItem('govbot-lang')||'en';
+    const _list=document.getElementById('authLangList');
+    const _label=document.getElementById('authLangLabel');
+    _LANGS.forEach(l=>{
+        const b=document.createElement('button');
+        b.className='w-full flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-blue-50 transition text-left';
+        b.innerHTML=`<span>${l.flag}</span><span class="font-semibold text-gray-800">${l.native}</span>`;
+        b.onclick=()=>{
+            localStorage.setItem('govbot-lang',l.code);
+            const exp=new Date(0).toUTCString();
+            if(l.code==='en'){document.cookie=`googtrans=;expires=${exp};path=/`;}
+            else{document.cookie=`googtrans=/en/${l.code};path=/`;}
+            location.reload();
+        };
+        if(l.code===_saved)b.classList.add('bg-blue-50');
+        _list.appendChild(b);
+    });
+    const _cur=_LANGS.find(l=>l.code===_saved);
+    if(_cur)_label.textContent=_cur.flag+' '+_cur.code.toUpperCase();
+    document.addEventListener('click',e=>{const p=document.getElementById('langPickerAuth');if(p&&!p.contains(e.target))document.getElementById('langMenuAuth').classList.add('hidden');});
+    </script>
+</body>
+</html>

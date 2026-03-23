@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify OTP - GovBot Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Outfit', sans-serif; }
+        .otp-box { width: 52px; height: 60px; font-size: 24px; font-weight: 700; text-align: center; border: 2px solid #e2e8f0; border-radius: 12px; outline: none; transition: all 0.2s; }
+        .otp-box:focus { border-color: #1a365d; box-shadow: 0 0 0 4px rgba(26,54,93,0.1); }
+        .otp-box.filled { border-color: #2563eb; background: #eff6ff; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(8px)} }
+        .shake { animation: shake 0.5s ease; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f1f3d] via-[#1a365d] to-[#2d3748] px-4">
+    <div class="w-full max-w-md">
+        <!-- Card -->
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-[#1a365d] to-[#2563eb] p-8 text-center">
+                <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-envelope-open-text text-white text-3xl"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold text-white">Verify Your Email</h1>
+                <p class="text-blue-200 text-sm mt-2">We've sent a 6-digit OTP to your email address</p>
+            </div>
+
+            <!-- OTP Form -->
+            <div class="p-8">
+                <p id="emailDisplay" class="text-center text-sm text-gray-500 mb-2">Check your inbox at <b id="emailText"></b></p>
+
+                <!-- DEV MODE OTP BANNER (shown when SMTP not configured) -->
+                <div id="devModeBanner" class="hidden mb-4 p-4 rounded-2xl border-2 border-dashed border-yellow-400 bg-yellow-50">
+                    <p class="text-center text-xs font-bold text-yellow-700 uppercase tracking-widest mb-1">⚙️ Development Mode</p>
+                    <p class="text-center text-xs text-yellow-600 mb-2">SMTP not configured. Your OTP is shown below for testing:</p>
+                    <div class="text-center">
+                        <span id="devOtpDisplay" class="text-3xl font-black tracking-widest text-yellow-800 bg-yellow-200 px-6 py-2 rounded-xl inline-block"></span>
+                    </div>
+                    <p class="text-center text-xs text-yellow-500 mt-2">👆 OTP auto-filled in boxes above</p>
+                </div>
+
+                <p id="timerDisplay" class="text-center text-sm font-semibold text-blue-600 mb-6">⏱ Expires in <span id="timer">10:00</span></p>
+
+                <!-- Alert -->
+                <div id="alertBox" class="hidden mb-4 p-3 rounded-xl text-sm font-semibold text-center"></div>
+
+                <!-- OTP Inputs -->
+                <div class="flex gap-2 justify-center mb-6" id="otpFields">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]">
+                </div>
+
+                <!-- Verify Button -->
+                <button id="verifyBtn" onclick="verifyOtp()" class="w-full bg-gradient-to-r from-[#1a365d] to-[#2563eb] text-white font-bold py-4 rounded-2xl text-sm hover:opacity-90 transition shadow-lg">
+                    <i class="fas fa-shield-alt mr-2"></i> Verify OTP
+                </button>
+
+                <!-- Resend -->
+                <div class="text-center mt-5">
+                    <p class="text-xs text-gray-400">Didn't receive? <button id="resendBtn" onclick="resendOtp()" class="text-blue-600 font-semibold hover:underline disabled:opacity-40">Resend OTP</button></p>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <a href="login.html" class="text-xs text-gray-400 hover:text-gray-600">← Back to Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputs = document.querySelectorAll('.otp-box');
+        const params = new URLSearchParams(window.location.search);
+        const email = params.get('email') || sessionStorage.getItem('otp_email') || '';
+        const devOtp = params.get('dev_otp') || '';
+        document.getElementById('emailText').textContent = email;
+
+        // --- DEV MODE: Show OTP on screen and auto-fill if SMTP not configured ---
+        if (devOtp && devOtp.length === 6) {
+            const banner = document.getElementById('devModeBanner');
+            const display = document.getElementById('devOtpDisplay');
+            banner.classList.remove('hidden');
+            display.textContent = devOtp;
+            // Auto-fill the OTP boxes
+            devOtp.split('').forEach((ch, i) => {
+                if (inputs[i]) {
+                    inputs[i].value = ch;
+                    inputs[i].classList.add('filled');
+                }
+            });
+        }
+
+        // Auto-advance OTP input
+        inputs.forEach((inp, i) => {
+            inp.addEventListener('input', () => {
+                inp.value = inp.value.replace(/\D/, '');
+                if (inp.value && i < inputs.length - 1) inputs[i + 1].focus();
+                inp.classList.toggle('filled', !!inp.value);
+            });
+            inp.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !inp.value && i > 0) inputs[i - 1].focus();
+            });
+            inp.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const paste = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                paste.split('').forEach((ch, j) => { if (inputs[j]) { inputs[j].value = ch; inputs[j].classList.add('filled'); } });
+                if (inputs[paste.length - 1]) inputs[paste.length - 1].focus();
+            });
+        });
+        inputs[0].focus();
+
+        // Countdown timer
+        let seconds = 600;
+        const timerEl = document.getElementById('timer');
+        const countdown = setInterval(() => {
+            seconds--;
+            if (seconds <= 0) { clearInterval(countdown); timerEl.textContent = 'EXPIRED'; timerEl.style.color = 'red'; }
+            else {
+                const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const s = (seconds % 60).toString().padStart(2, '0');
+                timerEl.textContent = `${m}:${s}`;
+            }
+        }, 1000);
+
+        function showAlert(msg, type) {
+            const box = document.getElementById('alertBox');
+            box.textContent = msg;
+            box.className = `mb-4 p-3 rounded-xl text-sm font-semibold text-center ${type === 'error' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`;
+            box.classList.remove('hidden');
+        }
+
+        async function verifyOtp() {
+            const otp = Array.from(inputs).map(i => i.value).join('');
+            if (otp.length < 6) { showAlert('Please enter all 6 digits.', 'error'); document.getElementById('otpFields').classList.add('shake'); setTimeout(() => document.getElementById('otpFields').classList.remove('shake'), 600); return; }
+            
+            const btn = document.getElementById('verifyBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Verifying...';
+
+            try {
+                const res = await fetch('php/verify_otp.php', { method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: `email=${encodeURIComponent(email)}&otp=${otp}` });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showAlert('✅ Email verified! Redirecting...', 'success');
+                    setTimeout(() => window.location.href = 'login.html?verified=1', 1500);
+                } else {
+                    showAlert(data.message || 'Invalid OTP. Try again.', 'error');
+                    document.getElementById('otpFields').classList.add('shake');
+                    setTimeout(() => document.getElementById('otpFields').classList.remove('shake'), 600);
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-shield-alt mr-2"></i> Verify OTP';
+                }
+            } catch(e) {
+                showAlert('Connection error. Please try again.', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-shield-alt mr-2"></i> Verify OTP';
+            }
+        }
+
+        async function resendOtp() {
+            const btn = document.getElementById('resendBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            try {
+                const res = await fetch('php/resend_otp.php', { method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: `email=${encodeURIComponent(email)}` });
+                const data = await res.json();
+                showAlert(data.message || 'OTP resent!', data.status === 'success' ? 'success' : 'error');
+                if (data.status === 'success') { seconds = 600; }
+            } catch(e) { showAlert('Error sending OTP.', 'error'); }
+            setTimeout(() => { btn.disabled = false; btn.textContent = 'Resend OTP'; }, 30000);
+        }
+    </script>
+</body>
+</html>

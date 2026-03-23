@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - E-Governance Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Outfit', sans-serif; }
+        .gov-gradient { background: linear-gradient(135deg, #1e3a8a 0%, #10b981 100%); }
+    </style>
+</head>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen p-4">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl overflow-hidden mt-8 mb-8">
+        <div class="gov-gradient p-8 text-center text-white">
+            <h1 class="text-3xl font-bold">GovBot</h1>
+            <p class="mt-2 text-blue-100 italic">Join the Digital Revolution</p>
+        </div>
+        <div class="p-8">
+            <h2 class="text-2xl font-bold text-gray-800 text-center mb-8">Create an Account</h2>
+            <form id="registerForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" name="name" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all" placeholder="John Doe">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <input type="email" name="email" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all" placeholder="name@gmail.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+                    <input type="tel" name="mobile" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all" placeholder="+91 9876543210">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <div class="relative">
+                        <input type="password" name="password" id="regPwd" required class="w-full pl-4 pr-12 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all" placeholder="Min 6 characters">
+                        <button type="button" onclick="toggleRegPwd()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition">
+                            <i id="eyeReg" class="fas fa-eye text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full gov-gradient text-white font-bold py-3 rounded-lg hover:opacity-90 transition-opacity focus:ring-4 focus:ring-blue-200">
+                    Register
+                </button>
+            </form>
+            <div id="verifySim" class="hidden mt-8 text-center space-y-4">
+                <div class="w-16 h-16 mx-auto bg-green-100 rounded-full flex items-center justify-center text-green-500 mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800">Verification Link Sent!</h3>
+                <p class="text-sm text-gray-600">Please check your email to verify your account.</p>
+                <div class="pt-4 border-t border-gray-100 mt-6">
+                    <p class="text-xs text-gray-400 mb-3 block uppercase tracking-wide font-bold">Email Simulation</p>
+                    <a id="simulateVerifyBtn" href="#" class="inline-block bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition shadow-md">
+                        Verify Account
+                    </a>
+                </div>
+            </div>
+            <div class="mt-6 text-center" id="footerLinks">
+                <p class="text-gray-600">Already have an account? <a href="login.html" class="text-blue-600 font-semibold hover:underline">Login</a></p>
+            </div>
+            <div id="message" class="mt-4 text-center hidden p-3 rounded-lg"></div>
+        </div>
+    </div>
+
+    <script>
+        function toggleRegPwd() {
+            const input = document.getElementById('regPwd');
+            const icon = document.getElementById('eyeReg');
+            input.type = input.type === 'password' ? 'text' : 'password';
+            icon.className = input.type === 'password' ? 'fas fa-eye text-lg' : 'fas fa-eye-slash text-lg';
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const formData = new FormData(form);
+            formData.append('action', 'register');
+            
+            const msgDiv = document.getElementById('message');
+            msgDiv.classList.add('hidden');
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '⏳ Sending OTP...';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('php/auth.php', { method: 'POST', body: formData });
+                const result = await response.json();
+
+                if (result.status === 'otp_sent') {
+                    // Save email for OTP page
+                    sessionStorage.setItem('otp_email', result.email);
+                    // Show message then redirect
+                    msgDiv.textContent = result.message;
+                    msgDiv.className = 'mt-4 text-center p-3 rounded-lg bg-green-100 text-green-700 block';
+                    // Build redirect URL - include dev_otp if SMTP failed
+                    let redirectUrl = `verify-otp.html?email=${encodeURIComponent(result.email)}`;
+                    if (result.dev_otp) {
+                        msgDiv.textContent = `⚠️ Dev Mode: SMTP not configured. OTP: ${result.dev_otp} (shown below on next page)`;
+                        redirectUrl += `&dev_otp=${result.dev_otp}`;
+                    }
+                    setTimeout(() => window.location.href = redirectUrl, 2000);
+                } else {
+                    msgDiv.textContent = result.message || 'Something went wrong.';
+                    msgDiv.className = 'mt-4 text-center p-3 rounded-lg bg-red-100 text-red-700 block';
+                    submitBtn.innerHTML = 'Register';
+                    submitBtn.disabled = false;
+                }
+            } catch (error) {
+                msgDiv.textContent = 'Connection error. Please try again.';
+                msgDiv.className = 'mt-4 text-center p-3 rounded-lg bg-red-100 text-red-700 block';
+                submitBtn.innerHTML = 'Register';
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

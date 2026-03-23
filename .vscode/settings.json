@@ -1,0 +1,7 @@
+{
+    "phpserver.phpPath": "C:\\xampp\\php\\php.exe",
+    "phpserver.port": 3000,
+    "phpserver.browser": "default",
+    "php.validate.executablePath": "C:\\xampp\\php\\php.exe",
+    "php.executablePath": "C:\\xampp\\php\\php.exe"
+}

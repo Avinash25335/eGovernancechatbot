@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "🚀 Launch GovBot (PHP Server)",
+            "type": "chrome",
+            "request": "launch",
+            "url": "http://localhost/phpproject/login.html",
+            "webRoot": "C:\\xampp\\htdocs\\phpproject"
+        }
+    ]
+}
